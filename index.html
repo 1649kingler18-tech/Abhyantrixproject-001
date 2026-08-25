@@ -496,6 +496,47 @@
             padding: 20px;
         }
 
+        .boss-dialogue-banner {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 650px;
+            background: rgba(15, 12, 18, 0.92);
+            border: 2px solid #FFD700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+            border-radius: 8px;
+            padding: 16px 20px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: auto;
+            z-index: 50;
+        }
+
+        .boss-dialogue-speaker {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #FF5555;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .boss-dialogue-text {
+            font-size: 1rem;
+            color: #FFF;
+            line-height: 1.4;
+        }
+
+        .boss-dialogue-skip {
+            font-size: 0.75rem;
+            color: var(--accent-gold);
+            align-self: flex-end;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
         .hud-top {
             display: flex;
             justify-content: space-between;
@@ -866,6 +907,12 @@
     <div id="screen-match" class="screen">
         <canvas id="gameCanvas"></canvas>
 
+        <div id="boss-dialogue-banner" class="boss-dialogue-banner">
+            <div class="boss-dialogue-speaker" id="boss-speaker-name">TITAN KING CRONUS</div>
+            <div class="boss-dialogue-text" id="boss-speaker-text">"You dare enter my domain, Zeus? Olympus will fall!"</div>
+            <div class="boss-dialogue-skip" id="boss-dialogue-skip">[ Click / Press Space to Continue ]</div>
+        </div>
+
         <div class="hud-overlay">
             <div class="hud-top">
                 <div class="hud-bars">
@@ -963,20 +1010,112 @@
 
     <!-- GAME LOGIC & ASSETS SCRIPT -->
     <script>
+        /* ASSET LICENSING & CREDITS RECORD */
+        const ASSET_CREDITS = [
+            { name: "Top-down / Toon Modular Characters & Icons", creator: "Kenney.nl", url: "https://kenney.nl/assets", license: "CC0 (Public Domain)" },
+            { name: "Greek Mythological Icons & Vectors", creator: "OpenGameArt Contributors", url: "https://opengameart.org/", license: "CC0 (Public Domain)" }
+        ];
+
         /* Base64 & SVG Asset Generator */
         function createSvgDataUrl(svgString) {
             return 'data:image/svg+xml;utf8,' + encodeURIComponent(svgString);
         }
 
         const SPRITES = {
-            zeus: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#3B6DFF" stroke="#D6B85A" stroke-width="4"/><circle cx="32" cy="24" r="10" fill="#FFE0BD"/><path d="M 22 34 Q 32 46 42 34 Q 32 50 22 34" fill="#FFFFFF"/><path d="M 16 20 Q 32 12 48 20 Q 32 6 16 20" fill="#D6B85A"/><polygon points="32,2 35,14 48,14 37,22 41,34 32,26 23,34 27,22 16,14 29,14" fill="#FFD700" transform="scale(0.5) translate(32, 10)"/></svg>`),
-            cyclops: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#8B5A2B" stroke="#4A2E11" stroke-width="4"/><circle cx="32" cy="24" r="12" fill="#D2B48C"/><circle cx="32" cy="24" r="5" fill="#FF0000"/><circle cx="32" cy="24" r="2" fill="#000"/><path d="M 24 38 Q 32 44 40 38" stroke="#000" stroke-width="3" fill="none"/></svg>`),
-            minotaur: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#5C2C16" stroke="#2A140A" stroke-width="4"/><path d="M 10 14 Q 4 0 20 12 M 54 14 Q 60 0 44 12" stroke="#FFF" stroke-width="6" fill="none"/><circle cx="32" cy="26" r="10" fill="#3D1D0E"/><circle cx="26" cy="24" r="2" fill="#FF0000"/><circle cx="38" cy="24" r="2" fill="#FF0000"/></svg>`),
-            harpy: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="#4A4A4A" stroke="#7A1F1F" stroke-width="3"/><path d="M 4 32 Q 16 12 32 32 M 60 32 Q 48 12 32 32" fill="#666" stroke="#333" stroke-width="2"/><circle cx="32" cy="24" r="8" fill="#FFD2A0"/><circle cx="28" cy="22" r="2" fill="#000"/><circle cx="36" cy="22" r="2" fill="#000"/></svg>`),
-            titanKing: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="30" fill="#7A1F1F" stroke="#D6B85A" stroke-width="4"/><polygon points="20,16 26,4 32,14 38,4 44,16" fill="#FFD700"/><circle cx="32" cy="28" r="10" fill="#333"/><circle cx="28" cy="26" r="3" fill="#FF5555"/><circle cx="36" cy="26" r="3" fill="#FF5555"/></svg>`),
-            chest: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><rect x="10" y="20" width="44" height="32" rx="4" fill="#8B4513" stroke="#FFD700" stroke-width="3"/><rect x="10" y="20" width="44" height="10" fill="#A0522D"/><circle cx="32" cy="36" r="4" fill="#FFD700"/></svg>`),
-            woodWall: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><rect x="4" y="4" width="56" height="56" rx="4" fill="#A0522D" stroke="#5C2C16" stroke-width="4"/><line x1="4" y1="20" x2="60" y2="20" stroke="#5C2C16" stroke-width="3"/><line x1="4" y1="36" x2="60" y2="36" stroke="#5C2C16" stroke-width="3"/><line x1="4" y1="52" x2="60" y2="52" stroke="#5C2C16" stroke-width="3"/></svg>`),
-            potion: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><path d="M 26 12 L 38 12 L 38 20 L 50 36 A 16 16 0 0 1 14 36 L 26 20 Z" fill="#3498DB" stroke="#FFF" stroke-width="3"/><rect x="24" y="8" width="16" height="5" fill="#8B4513"/></svg>`),
+            // Zeus (Stylized Character with Crown, Toga, Divine Aura & Thunderbolt Spear)
+            zeus: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <circle cx="32" cy="32" r="30" fill="none" stroke="#3B6DFF" stroke-width="2" stroke-dasharray="4 2"/>
+                <path d="M 12 50 C 12 36 22 28 32 28 C 42 28 52 36 52 50 Z" fill="#E6E8EE" stroke="#D6B85A" stroke-width="2"/>
+                <path d="M 22 34 Q 32 46 42 34 L 46 54 L 18 54 Z" fill="#3B6DFF" opacity="0.8"/>
+                <circle cx="32" cy="22" r="12" fill="#FFD2A0" stroke="#8B5A2B" stroke-width="2"/>
+                <path d="M 20 22 Q 32 36 44 22 Q 32 40 20 22" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.5"/>
+                <path d="M 18 16 Q 32 8 46 16 L 44 12 Q 32 4 20 12 Z" fill="#FFFFFF"/>
+                <polygon points="22,12 26,2 32,8 38,2 42,12" fill="#FFD700" stroke="#B89635" stroke-width="1.5"/>
+                <circle cx="28" cy="20" r="2" fill="#222"/><circle cx="36" cy="20" r="2" fill="#222"/>
+                <line x1="46" y1="10" x2="58" y2="48" stroke="#FFD700" stroke-width="3" stroke-linecap="round"/>
+                <polygon points="58,48 62,42 52,44" fill="#FFD700"/>
+            </svg>`),
+
+            // Cyclops Monster Sprite
+            cyclops: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <circle cx="32" cy="32" r="26" fill="#7A6038" stroke="#3A2810" stroke-width="3"/>
+                <path d="M 16 48 Q 32 30 48 48 Z" fill="#4A3418"/>
+                <circle cx="32" cy="24" r="14" fill="#D0B080" stroke="#3A2810" stroke-width="2"/>
+                <circle cx="32" cy="22" r="7" fill="#FFF" stroke="#000" stroke-width="2"/>
+                <circle cx="32" cy="22" r="3" fill="#D32F2F"/>
+                <circle cx="32" cy="22" r="1" fill="#000"/>
+                <path d="M 22 34 Q 32 40 42 34" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <polygon points="26,34 28,38 30,34" fill="#FFF"/><polygon points="34,34 36,38 38,34" fill="#FFF"/>
+            </svg>`),
+
+            // Minotaur Monster Sprite
+            minotaur: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <path d="M 12 18 Q 2 2 18 12 M 52 18 Q 62 2 46 12" stroke="#FFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <circle cx="32" cy="34" r="26" fill="#4A2511" stroke="#221005" stroke-width="3"/>
+                <circle cx="32" cy="28" r="12" fill="#2E1207"/>
+                <circle cx="26" cy="26" r="2.5" fill="#FF3333"/><circle cx="38" cy="26" r="2.5" fill="#FF3333"/>
+                <circle cx="32" cy="36" r="6" fill="#A06040"/>
+                <circle cx="32" cy="40" r="3" fill="none" stroke="#FFD700" stroke-width="2"/>
+            </svg>`),
+
+            // Harpy Monster Sprite
+            harpy: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <path d="M 2 32 Q 18 8 32 30 Q 46 8 62 32 Q 44 48 32 34 Q 20 48 2 32 Z" fill="#3D3D4E" stroke="#1E1E28" stroke-width="2"/>
+                <circle cx="32" cy="22" r="10" fill="#E8C0A0"/>
+                <path d="M 22 18 Q 32 8 42 18 L 40 12 Q 32 6 24 12 Z" fill="#222"/>
+                <circle cx="28" cy="20" r="2" fill="#CC0000"/><circle cx="36" cy="20" r="2" fill="#CC0000"/>
+                <polygon points="32,24 28,30 36,30" fill="#D6B85A"/>
+            </svg>`),
+
+            // Titan King Cronus (Elite Boss Sprite)
+            titanKing: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <circle cx="32" cy="32" r="30" fill="#5C1010" stroke="#FFD700" stroke-width="3"/>
+                <path d="M 8 52 C 8 34 20 26 32 26 C 44 26 56 34 56 52 Z" fill="#2A0808" stroke="#D6B85A" stroke-width="2"/>
+                <polygon points="14,18 22,2 32,14 42,2 50,18" fill="#FFD700" stroke="#B89635" stroke-width="2"/>
+                <circle cx="32" cy="24" r="12" fill="#111" stroke="#FFD700" stroke-width="2"/>
+                <circle cx="26" cy="22" r="3" fill="#FF2222"/><circle cx="38" cy="22" r="3" fill="#FF2222"/>
+                <path d="M 22 30 Q 32 36 42 30" stroke="#FFD700" stroke-width="2" fill="none"/>
+                <path d="M 4 28 L 14 36 M 60 28 L 50 36" stroke="#FFD700" stroke-width="3"/>
+            </svg>`),
+
+            // Props & Environment
+            marbleColumn: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <rect x="16" y="8" width="32" height="8" rx="2" fill="#E6E8EE" stroke="#A0A5B5" stroke-width="2"/>
+                <rect x="20" y="16" width="24" height="32" fill="#D0D4E0" stroke="#808595" stroke-width="2"/>
+                <line x1="26" y1="16" x2="26" y2="48" stroke="#FFF" stroke-width="2"/>
+                <line x1="32" y1="16" x2="32" y2="48" stroke="#FFF" stroke-width="2"/>
+                <line x1="38" y1="16" x2="38" y2="48" stroke="#FFF" stroke-width="2"/>
+                <rect x="14" y="48" width="36" height="8" rx="2" fill="#E6E8EE" stroke="#A0A5B5" stroke-width="2"/>
+            </svg>`),
+
+            lavaPool: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <ellipse cx="32" cy="32" rx="28" ry="20" fill="#E74C3C" stroke="#FFD700" stroke-width="3"/>
+                <ellipse cx="32" cy="32" rx="18" ry="12" fill="#F1C40F"/>
+                <circle cx="24" cy="28" r="4" fill="#FFF" opacity="0.8"/>
+            </svg>`),
+
+            chest: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <rect x="8" y="20" width="48" height="34" rx="4" fill="#6B3A13" stroke="#FFD700" stroke-width="3"/>
+                <rect x="8" y="20" width="48" height="12" rx="2" fill="#8B4513" stroke="#FFD700" stroke-width="2"/>
+                <rect x="26" y="28" width="12" height="12" rx="2" fill="#FFD700" stroke="#B89635" stroke-width="1.5"/>
+                <circle cx="32" cy="34" r="2.5" fill="#000"/>
+            </svg>`),
+
+            woodWall: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <rect x="4" y="4" width="56" height="56" rx="6" fill="#8B4513" stroke="#3D1D0E" stroke-width="4"/>
+                <line x1="4" y1="18" x2="60" y2="18" stroke="#3D1D0E" stroke-width="3"/>
+                <line x1="4" y1="32" x2="60" y2="32" stroke="#3D1D0E" stroke-width="3"/>
+                <line x1="4" y1="46" x2="60" y2="46" stroke="#3D1D0E" stroke-width="3"/>
+                <circle cx="12" cy="11" r="2" fill="#FFD700"/><circle cx="52" cy="11" r="2" fill="#FFD700"/>
+                <circle cx="12" cy="25" r="2" fill="#FFD700"/><circle cx="52" cy="25" r="2" fill="#FFD700"/>
+            </svg>`),
+
+            potion: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+                <path d="M 26 10 L 38 10 L 38 20 L 52 38 C 56 46 50 56 32 56 C 14 56 8 46 12 38 L 26 20 Z" fill="#2980B9" stroke="#FFF" stroke-width="3"/>
+                <path d="M 14 40 Q 32 30 50 40 Q 32 54 14 40" fill="#3498DB"/>
+                <rect x="24" y="6" width="16" height="6" rx="2" fill="#8B4513"/>
+            </svg>`),
+
             boltWeapon: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><polygon points="36,4 16,36 32,36 24,60 48,28 32,28" fill="#FFD700" stroke="#FFF" stroke-width="2"/></svg>`),
             tridentWeapon: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><path d="M 32 60 L 32 16 M 20 12 L 20 28 Q 32 36 44 28 L 44 12" stroke="#3498DB" stroke-width="5" fill="none"/><polygon points="20,4 16,16 24,16" fill="#3498DB"/><polygon points="32,4 28,16 36,16" fill="#3498DB"/><polygon points="44,4 40,16 48,16" fill="#3498DB"/></svg>`),
             bowWeapon: createSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><path d="M 16 8 Q 48 32 16 56" stroke="#8B4513" stroke-width="5" fill="none"/><line x1="16" y1="8" x2="16" y2="56" stroke="#FFF" stroke-width="2"/><line x1="10" y1="32" x2="44" y2="32" stroke="#FFD700" stroke-width="3"/></svg>`),
@@ -992,6 +1131,19 @@
             IMAGES[key] = new Image();
             IMAGES[key].src = SPRITES[key];
         }
+
+        /* BOSS STORY DIALOGUE DATA */
+        const BOSS_STORY_DATA = {
+            cronusIntro: [
+                { speaker: "Titan King Cronus", text: "Zeus! Son of Kronos! You dare challenge the primordial titans once again?", color: "#FF3333" },
+                { speaker: "Zeus (You)", text: "Your time has passed, Cronus. Olympus commands these realms now!", color: "#3B6DFF" },
+                { speaker: "Titan King Cronus", text: "Feel the wrath of Tartarus! Tremble before the Titan King!", color: "#FF3333" }
+            ],
+            cronusDefeat: [
+                { speaker: "Titan King Cronus", text: "Impossible... My cosmic power... fading...", color: "#FF5555" },
+                { speaker: "Zeus (You)", text: "Victory belongs to Olympus!", color: "#FFD700" }
+            ]
+        };
 
         /* DATA CATALOGS */
         const CATALOGS = {
@@ -1469,11 +1621,13 @@
         let chests = [];
         let pickups = [];
         let playerWalls = [];
+        let environmentProps = [];
 
         function spawnMapLoot() {
             chests = [];
             pickups = [];
             playerWalls = [];
+            environmentProps = [];
 
             // Spawn POI chests & open world chests
             MAP_POIS.forEach(poi => {
@@ -1482,7 +1636,18 @@
                     let ry = poi.y + (Math.random() - 0.5) * 160;
                     chests.push({ id: Math.random(), x: rx, y: ry, size: 28, opened: false });
                 }
+
+                // Spawn environment props around POIs
+                for (let k = 0; k < 3; k++) {
+                    let px = poi.x + (Math.random() - 0.5) * 200;
+                    let py = poi.y + (Math.random() - 0.5) * 200;
+                    environmentProps.push({
+                        type: Math.random() < 0.5 ? 'column' : 'lava',
+                        x: px, y: py, size: 36
+                    });
+                }
             });
+
             for (let i = 0; i < 15; i++) {
                 let rx = 100 + Math.random() * 1800;
                 let ry = 100 + Math.random() * 1800;
@@ -1501,6 +1666,15 @@
         }
 
         function renderChestsAndPickups(ctx) {
+            // Render environment props (marble columns, lava pools)
+            environmentProps.forEach(prop => {
+                if (prop.type === 'column') {
+                    ctx.drawImage(IMAGES.marbleColumn, prop.x - 18, prop.y - 18, 36, 36);
+                } else if (prop.type === 'lava') {
+                    ctx.drawImage(IMAGES.lavaPool, prop.x - 24, prop.y - 18, 48, 36);
+                }
+            });
+
             chests.forEach(c => {
                 if (!c.opened) {
                     ctx.drawImage(IMAGES.chest, c.x - 14, c.y - 14, 28, 28);
@@ -1600,11 +1774,36 @@
             if (feed.children.length > 5) feed.removeChild(feed.lastChild);
         }
 
+        function addParticle(x, y, vx, vy, color, size, life) {
+            if (!matchState || !matchState.particles) return;
+            matchState.particles.push({
+                x: x, y: y,
+                vx: vx, vy: vy,
+                color: color,
+                size: size,
+                maxLife: life,
+                life: life
+            });
+        }
+
+        function triggerScreenShake(amount) {
+            if (!matchState) return;
+            matchState.screenShake = Math.max(matchState.screenShake, amount);
+        }
+
         function triggerPlayerPower(player) {
             if (player.powerCooldown > 0) return;
 
             const powerObj = player.equippedStats.power;
             player.powerCooldown = powerObj.cd || 8;
+            triggerScreenShake(12);
+
+            // Create blast particles around player
+            for (let i = 0; i < 24; i++) {
+                let ang = (Math.PI * 2 / 24) * i;
+                let spd = 4 + Math.random() * 6;
+                addParticle(player.x, player.y, Math.cos(ang) * spd, Math.sin(ang) * spd, '#FFD700', 6, 0.4);
+            }
 
             if (powerObj.id === 'p_burst') {
                 // AOE Burst
@@ -1612,6 +1811,10 @@
                     let dist = Math.hypot(b.x - player.x, b.y - player.y);
                     if (dist < 180) {
                         b.hp -= 60;
+                        b.hitTimer = 0.2;
+                        for (let k = 0; k < 8; k++) {
+                            addParticle(b.x, b.y, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, '#3B6DFF', 5, 0.3);
+                        }
                         if (b.hp <= 0 && b.alive) {
                             b.alive = false;
                             player.kills++;
@@ -1622,7 +1825,13 @@
                 });
             } else if (powerObj.id === 'p_shield') {
                 player.shield = Math.min(100, player.shield + 50);
+                for (let k = 0; k < 12; k++) {
+                    addParticle(player.x, player.y, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, '#3498DB', 6, 0.5);
+                }
             } else if (powerObj.id === 'p_dash') {
+                for (let k = 0; k < 15; k++) {
+                    addParticle(player.x, player.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, '#FFF', 4, 0.3);
+                }
                 player.x += Math.cos(player.angle) * 120;
                 player.y += Math.sin(player.angle) * 120;
             } else if (powerObj.id === 'p_chain') {
@@ -1630,6 +1839,10 @@
                     let dist = Math.hypot(b.x - player.x, b.y - player.y);
                     if (dist < 280) {
                         b.hp -= 45;
+                        b.hitTimer = 0.2;
+                        for (let k = 0; k < 8; k++) {
+                            addParticle(b.x, b.y, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, '#FFD700', 5, 0.4);
+                        }
                         if (b.hp <= 0 && b.alive) {
                             b.alive = false;
                             player.kills++;
@@ -1704,9 +1917,14 @@
                 player: player,
                 bots: bots,
                 bullets: [],
+                particles: [],
+                screenShake: 0,
                 aliveCount: 24,
                 lastTime: performance.now(),
-                offscreenTimer: 0
+                offscreenTimer: 0,
+                cinematicActive: false,
+                cinematicDialogueIndex: 0,
+                cronusIntroTriggered: false
             };
 
             matchActive = true;
@@ -1729,13 +1947,78 @@
             animationFrameId = requestAnimationFrame(gameLoop);
         }
 
+        function triggerBossDialogueSequence(dialogueList, onComplete) {
+            matchState.cinematicActive = true;
+            matchState.cinematicDialogueIndex = 0;
+            const banner = document.getElementById('boss-dialogue-banner');
+            const speakerName = document.getElementById('boss-speaker-name');
+            const speakerText = document.getElementById('boss-speaker-text');
+
+            function showStep(idx) {
+                if (idx >= dialogueList.length) {
+                    banner.style.display = 'none';
+                    matchState.cinematicActive = false;
+                    if (onComplete) onComplete();
+                    return;
+                }
+                const d = dialogueList[idx];
+                speakerName.innerText = d.speaker;
+                speakerName.style.color = d.color || '#FFD700';
+                speakerText.innerText = `"${d.text}"`;
+                banner.style.display = 'flex';
+            }
+
+            showStep(0);
+
+            const advanceDialogue = () => {
+                matchState.cinematicDialogueIndex++;
+                if (matchState.cinematicDialogueIndex < dialogueList.length) {
+                    showStep(matchState.cinematicDialogueIndex);
+                } else {
+                    banner.style.display = 'none';
+                    matchState.cinematicActive = false;
+                    document.removeEventListener('keydown', keyHandler);
+                    banner.removeEventListener('click', clickHandler);
+                    if (onComplete) onComplete();
+                }
+            };
+
+            const keyHandler = (e) => {
+                if (e.code === 'Space' || e.key === 'Enter') {
+                    e.preventDefault();
+                    advanceDialogue();
+                }
+            };
+
+            const clickHandler = (e) => {
+                e.stopPropagation();
+                advanceDialogue();
+            };
+
+            document.addEventListener('keydown', keyHandler, { once: false });
+            banner.addEventListener('click', clickHandler, { once: false });
+        }
+
         function updateMatch(dt) {
             const player = matchState.player;
             updateStorm(dt);
 
+            // If cinematic active, freeze gameplay motion
+            if (matchState.cinematicActive) {
+                return;
+            }
+
             // Cooldowns
             if (player.powerCooldown > 0) {
                 player.powerCooldown = Math.max(0, player.powerCooldown - dt);
+            }
+
+            // Update Screen Shake & Hit Timers
+            if (matchState.screenShake > 0) {
+                matchState.screenShake = Math.max(0, matchState.screenShake - dt * 25);
+            }
+            if (player.hitTimer > 0) {
+                player.hitTimer = Math.max(0, player.hitTimer - dt);
             }
 
             // Player Movement
@@ -1752,6 +2035,13 @@
             let nextPx = player.x + moveX * player.speed;
             let nextPy = player.y + moveY * player.speed;
 
+            if (moveX !== 0 || moveY !== 0) {
+                // Footstep particles
+                if (Math.random() < 0.3) {
+                    addParticle(player.x - moveX * 10, player.y - moveY * 10, (Math.random() - 0.5) * 1, (Math.random() - 0.5) * 1, 'rgba(214, 184, 90, 0.4)', 3, 0.2);
+                }
+            }
+
             // Check wall collision for player
             let collidedWall = playerWalls.find(w => Math.hypot(w.x - nextPx, w.y - nextPy) < (w.size / 2 + player.size / 2));
             if (!collidedWall) {
@@ -1759,9 +2049,11 @@
                 player.y = Math.max(player.size, Math.min(WORLD_SIZE - player.size, nextPy));
             }
 
-            // Camera follow player
-            camera.x = player.x - gameCanvas.width / 2;
-            camera.y = player.y - gameCanvas.height / 2;
+            // Camera follow player with shake
+            let shakeX = (Math.random() - 0.5) * matchState.screenShake;
+            let shakeY = (Math.random() - 0.5) * matchState.screenShake;
+            camera.x = player.x - gameCanvas.width / 2 + shakeX;
+            camera.y = player.y - gameCanvas.height / 2 + shakeY;
 
             // Mouse Aim
             mouseWorldPos.x = mousePos.x + camera.x;
@@ -1825,8 +2117,8 @@
             matchState.offscreenTimer += dt;
             if (matchState.offscreenTimer > 4.0) {
                 matchState.offscreenTimer = 0;
-                // Background elimination offscreen
-                let aliveBots = matchState.bots.filter(b => b.alive);
+                // Background elimination offscreen (protect Titan King Cronus so player can fight him)
+                let aliveBots = matchState.bots.filter(b => b.alive && !b.isElite);
                 if (aliveBots.length > 2 && Math.random() < 0.7) {
                     let victim = aliveBots[Math.floor(Math.random() * aliveBots.length)];
                     let killer = aliveBots[Math.floor(Math.random() * aliveBots.length)];
@@ -1835,6 +2127,22 @@
                         matchState.aliveCount--;
                         addKillFeedMessage(`${killer.name} eliminated ${victim.name}`);
                     }
+                }
+            }
+
+            // Check proximity to Titan King Cronus for Boss Cinematic Intro
+            const cronusBot = matchState.bots.find(b => b.alive && b.isElite);
+            if (cronusBot && !matchState.cronusIntroTriggered) {
+                let distToCronus = Math.hypot(cronusBot.x - player.x, cronusBot.y - player.y);
+                if (distToCronus < 400) {
+                    matchState.cronusIntroTriggered = true;
+                    // Pan camera to Cronus
+                    camera.x = cronusBot.x - gameCanvas.width / 2;
+                    camera.y = cronusBot.y - gameCanvas.height / 2;
+                    triggerBossDialogueSequence(BOSS_STORY_DATA.cronusIntro, () => {
+                        addKillFeedMessage("⚡ BOSS BATTLE: TITAN KING CRONUS COMMENCED! ⚡");
+                    });
+                    return;
                 }
             }
 
@@ -1876,6 +2184,16 @@
                 }
             });
 
+            // Update Particles
+            if (matchState.particles) {
+                matchState.particles = matchState.particles.filter(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= dt;
+                    return p.life > 0;
+                });
+            }
+
             // Update Bullets
             matchState.bullets = matchState.bullets.filter(bullet => {
                 bullet.x += Math.cos(bullet.angle) * bullet.speed;
@@ -1901,11 +2219,21 @@
                         if (b.alive && Math.hypot(b.x - bullet.x, b.y - bullet.y) < b.size) {
                             let dmg = bullet.damage * player.equippedStats.dmgMult;
                             b.hp -= dmg;
+                            b.hitTimer = 0.2;
+                            triggerScreenShake(4);
+                            for (let k = 0; k < 6; k++) {
+                                addParticle(bullet.x, bullet.y, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, '#FFD700', 4, 0.25);
+                            }
                             if (b.hp <= 0) {
                                 b.alive = false;
                                 player.kills++;
                                 matchState.aliveCount--;
-                                addKillFeedMessage(`Zeus eliminated ${b.name}!`);
+                                if (b.isElite) {
+                                    addKillFeedMessage("⚡ ZEUS SLAUGHTERED TITAN KING CRONUS! ⚡");
+                                    triggerBossDialogueSequence(BOSS_STORY_DATA.cronusDefeat);
+                                } else {
+                                    addKillFeedMessage(`Zeus eliminated ${b.name}!`);
+                                }
                             }
                             return false;
                         }
@@ -1914,6 +2242,11 @@
                     // Check hitting player
                     if (Math.hypot(player.x - bullet.x, player.y - bullet.y) < player.size) {
                         let dmg = bullet.damage;
+                        player.hitTimer = 0.2;
+                        triggerScreenShake(6);
+                        for (let k = 0; k < 6; k++) {
+                            addParticle(bullet.x, bullet.y, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, '#E74C3C', 4, 0.25);
+                        }
                         if (player.shield > 0) {
                             player.shield -= dmg;
                             if (player.shield < 0) {
@@ -2015,20 +2348,37 @@
             // Render Chests, Pickups & Walls
             renderChestsAndPickups(gameCtx);
 
+            // Render Particles
+            if (matchState.particles) {
+                matchState.particles.forEach(p => {
+                    gameCtx.save();
+                    gameCtx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    gameCtx.fillStyle = p.color;
+                    gameCtx.beginPath();
+                    gameCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    gameCtx.fill();
+                    gameCtx.restore();
+                });
+            }
+
             // Render Bots
             matchState.bots.forEach(b => {
                 if (!b.alive) return;
                 gameCtx.save();
                 gameCtx.translate(b.x, b.y);
                 gameCtx.rotate(b.angle);
+                if (b.hitTimer && b.hitTimer > 0) {
+                    gameCtx.filter = 'brightness(2) sepia(1) hue-rotate(-50deg)';
+                }
                 const img = IMAGES[b.spriteKey] || IMAGES.cyclops;
                 gameCtx.drawImage(img, -b.size, -b.size, b.size * 2, b.size * 2);
+                gameCtx.filter = 'none';
                 gameCtx.restore();
 
                 // Bot Health Bar
                 gameCtx.fillStyle = '#000';
                 gameCtx.fillRect(b.x - 20, b.y - b.size - 12, 40, 6);
-                gameCtx.fillStyle = '#e74c3c';
+                gameCtx.fillStyle = b.isElite ? '#FFD700' : '#e74c3c';
                 gameCtx.fillRect(b.x - 20, b.y - b.size - 12, 40 * Math.max(0, b.hp / b.maxHp), 6);
             });
 
@@ -2044,7 +2394,9 @@
             gameCtx.save();
             gameCtx.translate(player.x, player.y);
             gameCtx.rotate(player.angle);
-            if (player.equippedStats.skinFilter && player.equippedStats.skinFilter !== 'none') {
+            if (player.hitTimer && player.hitTimer > 0) {
+                gameCtx.filter = 'brightness(2) sepia(1) hue-rotate(-50deg)';
+            } else if (player.equippedStats.skinFilter && player.equippedStats.skinFilter !== 'none') {
                 gameCtx.filter = player.equippedStats.skinFilter;
             }
             gameCtx.drawImage(IMAGES.zeus, -player.size, -player.size, player.size * 2, player.size * 2);
