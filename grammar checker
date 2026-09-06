@@ -1,23 +1,26 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <title>Abhyantrix Grammar Checker</title>
     <style>
         body { font-family: sans-serif; max-width: 600px; margin: 50px auto; line-height: 1.6; }
-        textarea { width: 100%; height: 150px; padding: 10px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        textarea { width: 100%; height: 150px; padding: 10px; box-sizing: border-box; }
         .result-box { background: #f4f4f4; padding: 15px; border-left: 5px solid #007bff; margin-top: 20px; }
-        button { background: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; border-radius: 4px; }
+        button:focus-visible, textarea:focus-visible { outline: 3px solid #0056b3; outline-offset: 2px; }
     </style>
 </head>
 <body>
     <h1>📝 Abhyantrix Grammar Checker</h1>
     <form method="POST">
-        <textarea name="text" placeholder="Type your text here...">{{ user_text }}</textarea><br><br>
+        <label for="text" id="text-label">Text to check:</label>
+        <textarea id="text" name="text" placeholder="Type your text here..." aria-labelledby="text-label">{{ user_text }}</textarea><br><br>
         <button type="submit">Check Grammar</button>
     </form>
 
     {% if results is not none %}
-        <div class="result-box">
+        <div class="result-box" role="region" aria-live="polite" aria-label="Grammar check results">
             <h3>Results:</h3>
             {% if results %}
                 <ul>{% for error in results %}<li>{{ error }}</li>{% endfor %}</ul>
